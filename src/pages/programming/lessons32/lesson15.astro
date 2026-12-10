@@ -32,9 +32,9 @@ import Layout from '../../../layouts/Layout.astro';
                     <h3 style="color: #2d3748; font-size: 1.2rem; font-weight: bold; margin-bottom: 1rem;">Software</h3>
                     <ul style="color: #4a5568; line-height: 1.8; margin: 0; padding-left: 1.25rem;">
                         <li>Graduate the mode machine: bool → int + modulo</li>
+                        <li>One button, two jobs: click cycles joints, hold homes</li>
                         <li>A name table for display strings</li>
                         <li>Per-joint angle limits (GRIP_OPEN / GRIP_CLOSED)</li>
-                        <li>Homing that writes servos immediately</li>
                     </ul>
                 </div>
             </div>
@@ -75,8 +75,8 @@ finger    finger      <-- both move together
                 <h4 style="color: #2d3748; font-weight: bold; margin-bottom: 1rem;">Complete robot-arm pin map</h4>
                 <ul style="margin: 0; padding-left: 1.25rem; color: #4a5568; line-height: 1.9;">
                     <li><strong>OLED SDA / SCL:</strong> A4 / A5 (I2C bus)</li>
-                    <li><strong>Joystick VRx / VRy / SW:</strong> A0 / A1 / D2</li>
-                    <li><strong>Mode button:</strong> A2 — now cycles through <em>three</em> control pairs</li>
+                    <li><strong>Joystick VRx / VRy / SW:</strong> A0 / A1 / D2 — stick click cycles the arm joints, long-press homes</li>
+                    <li><strong>Mode button:</strong> A2 — also cycles the joints (handy backup switch)</li>
                     <li><strong>Buzzer (optional):</strong> pin 8</li>
                     <li><strong>Base servo:</strong> pin 9</li>
                     <li><strong>Shoulder servo:</strong> pin 10</li>
@@ -105,15 +105,17 @@ finger    finger      <-- both move together
             <h2 style="color: #667eea; font-size: 1.8rem; font-weight: bold; margin-bottom: 1.5rem;">🎮 Section 3: Four Joints, Still Two Axes</h2>
             
             <p style="color: #4a5568; line-height: 1.7; margin-bottom: 1rem;">
-                Last lesson we squeezed 3 joints onto 2 axes with a boolean mode. Booleans hold exactly two states — that trick is now maxed out. With the gripper we need <strong>three</strong> control pairs. Quiz 14 already asked how; here's the answer made real:
+                Last lesson we squeezed 3 joints onto 2 axes with a boolean mode. Booleans hold exactly two states — that trick is now maxed out. With the gripper we need to pick among <strong>three</strong> arm joints — and the joystick's own click does the picking: the horizontal stick always drives the base, the vertical stick drives whichever joint the click selected. Quiz 14 already asked how; here's the answer made real:
             </p>
 
             <div style="background: #f8fafc; padding: 1.5rem; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 1.5rem;">
-                <pre style="margin: 0; color: #4a5568; font-size: 0.95rem; line-height: 1.8; font-family: 'Courier New', monospace;"><code>{`mode 0 = BASE+SHLDR   (default)     X -> base     Y -> shoulder
-mode 1 = BASE+ELBOW                 X -> base     Y -> elbow
-mode 2 = BASE+GRIP                  X -> base     Y -> gripper open/close
+                <pre style="margin: 0; color: #4a5568; font-size: 0.95rem; line-height: 1.8; font-family: 'Courier New', monospace;"><code>{`X (horizontal stick) -> base        always
+Y (vertical stick)   -> armed joint  the stick click picks which:
 
-A2 button press -> mode = (mode + 1) % 3   wraps back to 0`}</code></pre>
+joint 0 = SHOULDER   joint 1 = ELBOW   joint 2 = GRIPPER
+
+quick stick click -> joint = (joint + 1) % 3   wraps to SHOULDER
+stick held 600ms   -> home all four`}</code></pre>
             </div>
 
             <p style="color: #4a5568; line-height: 1.7; margin-bottom: 1rem;">
@@ -122,19 +124,22 @@ A2 button press -> mode = (mode + 1) % 3   wraps back to 0`}</code></pre>
 
             <div style="position: relative;">
                 <button onclick="copyCode(this)" style="position: absolute; top: 8px; right: 8px; background-color: #2563eb; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; z-index: 10;">📋 Copy</button>
-                <pre style="background: #1e293b; color: #e2e8f0; padding: 1.25rem; border-radius: 10px; overflow-x: auto; font-size: 0.9rem; line-height: 1.6;"><code>{`int armMode = 0;                    // 0=BASE+SHLDR  1=BASE+ELBOW  2=BASE+GRIP
+                <pre style="background: #1e293b; color: #e2e8f0; padding: 1.25rem; border-radius: 10px; overflow-x: auto; font-size: 0.9rem; line-height: 1.6;"><code>{`int armMode = 0;                    // 0=SHOULDER  1=ELBOW  2=GRIPPER  (the Y-axis joint)
 const int NUM_MODES = 3;
 
 // Display name for each mode — an index, not an if-chain
-const char* modeName[] = { "BASE+SHLDR", "BASE+ELBOW", "BASE+GRIP" };
+const char* modeName[] = { "SHOULDER", "ELBOW", "GRIPPER" };
 
-// Edge-detect the A2 button once per loop pass
-int btnState = digitalRead(modeButton);
-if (btnState == LOW && lastBtnState == HIGH) {
-    armMode = (armMode + 1) % NUM_MODES;   // cycle 0->1->2->0
-    updateDisplay();                        // mode is safety info - show NOW
-}
-lastBtnState = btnState;`}</code></pre>
+// One button, two jobs: a QUICK click cycles the joint, a HOLD homes.
+// The difference is measured on release, by how long SW stayed down.
+if (swState == HIGH && lastSWState == LOW) {        // stick just released
+    if (millis() - swPressStart >= HOME_HOLD_MS) {
+        homeAll();                                  // held long -> home
+    } else {
+        armMode = (armMode + 1) % NUM_MODES;        // quick click -> next joint
+        updateDisplay();                            // mode is safety info - show NOW
+    }
+}`}</code></pre>
             </div>
 
             <div style="background: #ecfdf5; padding: 1.5rem; border-radius: 8px; margin-top: 1.5rem; border-left: 4px solid #059669;">
@@ -200,19 +205,19 @@ lastBtnState = btnState;`}</code></pre>
             <h2 style="color: #667eea; font-size: 1.8rem; font-weight: bold; margin-bottom: 1.5rem;">🧩 Section 5: The Complete Sketch</h2>
             
             <p style="color: #4a5568; line-height: 1.7; margin-bottom: 1rem;">
-                Four servos, three modes, still zero <code>delay()</code> calls in <code>loop()</code>. Two reliability upgrades worth noticing: <strong>every servo is re-commanded every 15 ms tick</strong>, so nothing can drift or sag back toward its startup angle — and homing now requires a <strong>long press on SW</strong> (600 ms). A quick accidental click of the stick while steering can no longer snap the arm back to 90:
+                Four servos, one stick for everything: <strong>X always drives the base, and a quick stick click cycles the Y axis through shoulder → elbow → gripper</strong>. A long press (600 ms) still homes — so an accidental click while steering just picks the next joint instead of snapping the arm back to 90. And every servo is re-commanded every 15 ms tick, so nothing drifts from the angle you set:
             </p>
 
             <div style="position: relative;">
                 <button onclick="copyCode(this)" style="position: absolute; top: 8px; right: 8px; background-color: #2563eb; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; z-index: 10;">📋 Copy</button>
                 <pre style="background: #1e293b; color: #e2e8f0; padding: 1.25rem; border-radius: 10px; overflow-x: auto; font-size: 0.9rem; line-height: 1.6;"><code>{`// ============================================================
 // Lesson 15: The Gripper (servo #4 + 3-mode control pairs)
-//   X -> base (pin 9)        always
-//   Y -> shoulder (pin 10)   mode 0  BASE+SHLDR
-//   Y -> elbow (pin 11)      mode 1  BASE+ELBOW
-//   Y -> gripper (pin 5)     mode 2  BASE+GRIP
-//   A2 button -> cycle mode  SW long-press (600ms) -> home all four
-//   OLED -> B/S/E/G angles + armed pair
+//   X (horizontal) -> base (pin 9)           always
+//   Y (vertical)   -> armed joint: stick click cycles
+//                     SHOULDER (pin 10) -> ELBOW (pin 11) -> GRIP (pin 5)
+//   SW long-press (600ms) -> home all four
+//   A2 button -> also cycles joints (backup switch)
+//   OLED -> B/S/E/G angles + armed joint
 // ============================================================
 
 #include <Servo.h>
@@ -248,10 +253,10 @@ const int GRIP_OPEN   = 40;
 const int GRIP_CLOSED = 110;
 int gripAngle = GRIP_OPEN;
 
-// ---- Control-pair mode machine ----
-int armMode = 0;                    // 0=BASE+SHLDR  1=BASE+ELBOW  2=BASE+GRIP
+// ---- Armed-joint mode machine ----
+int armMode = 0;                    // 0=SHOULDER  1=ELBOW  2=GRIPPER  (the Y-axis joint)
 const int NUM_MODES = 3;
-const char* modeName[] = { "BASE+SHLDR", "BASE+ELBOW", "BASE+GRIP" };
+const char* modeName[] = { "SHOULDER", "ELBOW", "GRIPPER" };
 
 // ---- Joystick calibration ----
 int centerX = 512;
@@ -413,14 +418,17 @@ void loop() {
         swPressStart = millis();            // stick pressed - start the hold timer
     }
     if (swState == HIGH && lastSWState == LOW) {
-        // Stick released. Only home on a deliberate long press - a quick
-        // accidental click while steering no longer snaps the arm to 90.
+        // Stick released. How long was it held?
         if (millis() - swPressStart >= HOME_HOLD_MS) {
-            homeAll();                      // writes all four immediately
+            homeAll();                          // held 600ms+ -> home all four
+        } else {
+            armMode = (armMode + 1) % NUM_MODES; // quick click -> next joint
+            updateDisplay();                     // instant feedback
         }
     }
     lastSWState = swState;
 
+    // A2 button cycles too - same job, second switch
     int btnState = digitalRead(modeButton);
     if (btnState == LOW && lastBtnState == HIGH) {
         armMode = (armMode + 1) % NUM_MODES;   // cycle 0->1->2->0
@@ -464,7 +472,7 @@ void loop() {
                     <li><strong>The pick-and-place:</strong> the classic test. Drive to a small object, open, position, close, lift, rotate, lower, release. Count your mode switches — is the order what you expected?</li>
                     <li><strong>Highlight the armed joint:</strong> draw a <code>drawRect()</code> box around the armed readout (S, E, or G) instead of relying only on mode text.</li>
                     <li><strong>Audible modes:</strong> beep the buzzer on pin 8 a different count for each mode — 1, 2, 3 beeps. Pilots shouldn't have to look up.</li>
-                    <li><strong>Gripper-on-click:</strong> homing is a long-press now, so a quick SW click is free — try making it toggle the gripper between open and closed. Which scheme do you like better for pick-and-place? Defend your choice.</li>
+                    <li><strong>Double-click grip:</strong> the click already cycles joints — add a double-click on SW that toggles the gripper open/closed. How do you tell a double-click from two joint-cycle clicks? Think about timing windows like <code>HOME_HOLD_MS</code>.</li>
                     <li><strong>Gentle grip:</strong> when closing on an object, add a speed limit so the fingers don't slam. What changes in <code>stepFor()</code> or the gripper branch?</li>
                 </ul>
             </div>
