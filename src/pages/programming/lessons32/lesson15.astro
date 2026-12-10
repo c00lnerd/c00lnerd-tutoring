@@ -261,7 +261,7 @@ const char* modeName[] = { "SHOULDER", "ELBOW", "GRIPPER" };
 // ---- Joystick calibration ----
 int centerX = 512;
 int centerY = 512;
-const int deadZone = 25;
+const int deadZone = 40;   // worn sticks rest noticeably off-center
 int lastDX = 0;
 int lastDY = 0;
 
@@ -376,8 +376,17 @@ void loop() {
     // Job 1: timed servo motion (every 15 ms)
     if (millis() - lastStepTime >= stepInterval) {
         lastStepTime = millis();
-        lastDX = analogRead(joyX) - centerX;
-        lastDY = analogRead(joyY) - centerY;
+        int rawX = analogRead(joyX);
+        int rawY = analogRead(joyY);
+        lastDX = rawX - centerX;
+        lastDY = rawY - centerY;
+
+        // A reading inside the dead zone means "at rest" - so let the
+        // center estimate slowly TRACK it. Pots drift with wear, age,
+        // and temperature; tracking absorbs the drift instead of
+        // letting it become phantom steps that creep a joint around.
+        if (abs(lastDX) <= deadZone) centerX = (centerX * 15 + rawX) / 16;
+        if (abs(lastDY) <= deadZone) centerY = (centerY * 15 + rawY) / 16;
 
         // X always drives the base
         baseAngle = constrain(baseAngle + signOf(lastDX) * stepFor(lastDX),
@@ -463,6 +472,10 @@ void loop() {
                 <div style="background: #fef2f2; padding: 1rem; border-radius: 8px;">
                     <h4 style="color: #dc2626; font-weight: bold; margin-bottom: 0.5rem;">Arm snaps back to 90&deg;</h4>
                     <p style="color: #4a5568; margin: 0; font-size: 0.9rem;">Homing is the only code path that returns a joint to 90&deg;, so something called <code>homeAll()</code>. An accidental stick click used to do it — now homing needs a 600 ms hold. If it still happens AND the OLED re-shows "Calibrating...", the board reset: your 5V rail sagged under servo load. Check the supply and shared ground.</p>
+                </div>
+                <div style="background: #fef2f2; padding: 1rem; border-radius: 8px;">
+                    <h4 style="color: #dc2626; font-weight: bold; margin-bottom: 0.5rem;">A joint creeps on its own</h4>
+                    <p style="color: #4a5568; margin: 0; font-size: 0.9rem;">The stick's resting value sits outside <code>deadZone</code> — worn pots do this constantly. The center now tracks rest values automatically; if it still creeps, widen <code>deadZone</code> (try 60) or replace the stick.</p>
                 </div>
             </div>
 
