@@ -207,6 +207,26 @@ import Layout from '../../layouts/Layout.astro';
 			generateCaptcha();
 		};
 
+		function getQuestionText(label) {
+			const match = label.match(/Question\s+(\d+)/);
+			if (!match) return '';
+			const target = 'Question ' + match[1];
+			const headings = document.querySelectorAll('h3');
+			for (let i = 0; i < headings.length; i++) {
+				if (headings[i].textContent.trim() === target) {
+					const card = headings[i].closest('.card');
+					if (!card) return '';
+					const parts = [];
+					card.querySelectorAll('p').forEach(function(p) {
+						const t = p.textContent.trim();
+						if (t) parts.push(t);
+					});
+					return parts.join(' ');
+				}
+			}
+			return '';
+		}
+
 		document.getElementById('module5Test').addEventListener('submit', function(e) {
 			e.preventDefault();
 
@@ -242,7 +262,8 @@ import Layout from '../../layouts/Layout.astro';
 			message += `Student Email: ${studentEmail}\n\n`;
 			message += `ANSWERS:\n`;
 			answers.forEach((item) => {
-				message += `\n${item[0]}\n   ${item[1]}\n`;
+				const qtext = getQuestionText(item[0]);
+				message += `\n${item[0]}${qtext ? ': ' + qtext : ''}\n   ${item[1]}\n`;
 			});
 
 			const submission = {
