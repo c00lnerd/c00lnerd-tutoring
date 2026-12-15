@@ -10,8 +10,16 @@ import Layout from '../../layouts/Layout.astro';
 			<p class="subtitle">Motion in One Dimension</p>
 		</div>
 
+		<div class="print-header print-only">
+			<p>Name: _________________________________&nbsp;&nbsp;&nbsp;Date: __________________</p>
+		</div>
+
+		<div class="no-print" style="text-align: center; margin-bottom: 1.25rem;">
+			<button type="button" class="print-button" onclick="window.print()">Print Test / Save as PDF</button>
+		</div>
+
 		<form id="module1Test" autocomplete="off">
-			<div class="card">
+			<div class="card no-print">
 				<h2>Student Information</h2>
 				<div class="form-row">
 					<label>
@@ -26,7 +34,7 @@ import Layout from '../../layouts/Layout.astro';
 				<input type="text" id="website" style="display: none;" tabindex="-1" autocomplete="off">
 			</div>
 
-			<div class="card captcha-card">
+			<div class="card captcha-card no-print">
 				<label>
 					Security Check: What is <span id="captcha-question"></span>?
 					<input type="number" id="captcha" required>
@@ -151,19 +159,18 @@ import Layout from '../../layouts/Layout.astro';
 				<input type="text" id="q15" class="answer-input" required>
 			</div>
 
-			<button type="submit" class="submit-button">Submit Test</button>
+			<button type="submit" class="submit-button no-print">Submit Test</button>
 		</form>
 
-		<div id="results" style="display: none;" class="card">
+		<div id="results" style="display: none;" class="card no-print">
 			<h2>Test Submitted</h2>
 			<p id="email-status">Your answers have been sent to your instructor.</p>
 			<button type="button" class="submit-button" onclick="window.location.reload()">Take Again</button>
 		</div>
 	</div>
 
-	<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js" is:inline></script>
-
 	<script is:inline>
+		const WEB3FORMS_ACCESS_KEY = 'aaf9fdbd-9d47-456f-a6a8-f0b466e047bf';
 		let captchaAnswer = 0;
 
 		function toCanvasX(x, width, left, right) {
@@ -315,11 +322,6 @@ import Layout from '../../layouts/Layout.astro';
 		}
 
 		window.onload = function() {
-			try {
-				emailjs.init('ct_s19oZHppLy9BlW');
-			} catch (e) {
-				console.error('EmailJS init failed:', e);
-			}
 			generateCaptcha();
 
 			const positionPoints = [
@@ -378,23 +380,35 @@ import Layout from '../../layouts/Layout.astro';
 				message += `\n${index + 1}. ${item[0]}\n   ${item[1]}\n`;
 			});
 
-			const templateParams = {
-				to_email: 'chuck@c00lnerd.com',
+			const submission = {
+				access_key: WEB3FORMS_ACCESS_KEY,
+				subject: `Physics Module 1 Test - ${studentName}`,
 				from_name: 'C00lnerd Quiz System',
-				from_email: 'chuck@c00lnerd.com',
-				message: message,
-				subject: `Physics Module 1 Test - ${studentName}`
+				name: studentName,
+				email: studentEmail,
+				quiz: 'Physics Module 1 Test - Motion in One Dimension',
+				message: message
 			};
 
-			window.emailjs.send('service_kaw1xkh', 'template_io02xtm', templateParams)
-				.then(function(response) {
-					console.log('Email sent:', response.status, response.text);
+			fetch('https://api.web3forms.com/submit', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'Accept': 'application/json'
+				},
+				body: JSON.stringify(submission)
+			})
+				.then(function(response) { return response.json(); })
+				.then(function(data) {
+					if (!data.success) {
+						throw new Error(data.message || 'Submission failed');
+					}
 					document.getElementById('module1Test').style.display = 'none';
 					document.getElementById('results').style.display = 'block';
 					document.getElementById('email-status').textContent = 'Your test has been submitted and emailed to your instructor.';
-				}, function(error) {
-					console.error('Email error:', error);
-					if (error && error.text) console.error('Error details:', error.text);
+				})
+				.catch(function(error) {
+					console.error('Submission error:', error);
 					alert('There was an error sending your test. Please check your internet connection and try again.');
 				});
 		});
@@ -554,6 +568,72 @@ import Layout from '../../layouts/Layout.astro';
 
 		#results {
 			text-align: center;
+		}
+
+		.print-only {
+			display: none;
+		}
+
+		.print-button {
+			display: inline-block;
+			padding: 0.6rem 1.4rem;
+			font-size: 0.95rem;
+			font-weight: 600;
+			color: #2563eb;
+			background: white;
+			border: 2px solid #2563eb;
+			border-radius: 8px;
+			cursor: pointer;
+		}
+
+		.print-button:hover {
+			background: #eff6ff;
+		}
+
+		@media print {
+			.no-print {
+				display: none !important;
+			}
+
+			.print-only {
+				display: block;
+			}
+
+			.print-header p {
+				font-size: 1rem;
+				margin: 0 0 1.5rem 0;
+			}
+
+			.container {
+				max-width: 100%;
+				padding: 0;
+			}
+
+			.card {
+				box-shadow: none;
+				border: none;
+				padding: 0.7rem 0;
+				margin-bottom: 0.7rem;
+				page-break-inside: avoid;
+			}
+
+			.graph-section {
+				background: white;
+			}
+
+			input.answer-input {
+				border: none !important;
+				border-bottom: 1.5px solid #000 !important;
+				border-radius: 0 !important;
+				padding: 0.2rem;
+			}
+
+			textarea.answer-input {
+				border: 1px solid #000 !important;
+				border-radius: 0 !important;
+				height: 130px;
+				resize: none;
+			}
 		}
 	</style>
 </Layout>
