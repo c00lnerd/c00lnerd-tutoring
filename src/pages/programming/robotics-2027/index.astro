@@ -1,0 +1,105 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+
+const firstFive = [
+  {week: 1, title: 'Anatomy of a Robotic Finger', focus: 'Joints, 3D printing and mechanical motion', outcome: 'Build and test one free-moving articulated finger', link: '/programming/robotics-2027/lesson1.html', state: 'Lesson available'},
+  {week: 2, title: 'Tendons and Mechanical Advantage', focus: 'Flexors, extensors, cable routing and friction', outcome: 'Open and close the finger by pulling two tendons', state: 'Coming next'},
+  {week: 3, title: 'Motorize the Finger', focus: 'MG90S servo, double-groove pulley and torque', outcome: 'Actuate the finger with one positional servo', state: 'Planned'},
+  {week: 4, title: 'Program Finger Motion', focus: 'Arduino, joystick, servo limits and smooth movement', outcome: 'Control finger movement with a joystick', state: 'Planned'},
+  {week: 5, title: 'Sense Contact', focus: 'Pressure sensor, analog measurement and feedback', outcome: 'Detect touch and stop at a calibrated threshold', state: 'Planned'}
+];
+
+const nextSteps = [
+  {weeks: '6–8', title: 'Three-finger gripper design', summary: 'Compare one opposed finger with two cooperating fingers; prototype independent and coupled actuation.'},
+  {weeks: '9–11', title: 'Stronger forearm and mounting', summary: 'Redesign the existing forearm for a modular, heavier end effector; test strength and clearance.'},
+  {weeks: '12–14', title: 'Control and sensing upgrades', summary: 'Integrate several actuators, refine sensor readings, and investigate grip stability.'},
+  {weeks: '15–16', title: 'Test, improve, demonstrate', summary: 'Evaluate performance against last semester’s geared two-finger gripper and present results.'}
+];
+---
+
+<Layout title="Spring 2027 Robotics — Articulated Fingers and a Three-Finger Gripper | C00lnerd">
+  <main class="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50 to-blue-50 py-10">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6">
+      <nav class="mb-5 text-sm text-slate-600" aria-label="Breadcrumb"><a class="text-blue-700 underline hover:text-blue-900" href="/programming">Programming</a> <span aria-hidden="true"> / </span> Spring 2027 Robotics</nav>
+      <header class="rounded-2xl bg-gradient-to-r from-indigo-700 to-blue-700 p-7 text-white shadow-lg sm:p-10">
+        <div class="mb-3 text-sm font-semibold uppercase tracking-wider text-blue-100">Spring 2027 • Classroom robotics</div>
+        <h1 class="mb-4 text-3xl font-bold leading-tight sm:text-4xl">From One Articulated Finger to a Three-Finger Gripper</h1>
+        <p class="max-w-3xl text-lg leading-relaxed text-blue-50">Build a finger, make it move with opposing tendons, motorize it with an Arduino, add touch feedback, then design a gripper for our existing robot arm.</p>
+        <a class="mt-6 inline-block rounded-lg bg-white px-5 py-3 font-bold text-indigo-800 shadow hover:bg-blue-50" href="/programming/robotics-2027/lesson1.html">Begin Lesson 1: Build the Finger</a>
+      </header>
+
+      <section class="my-8 rounded-xl border border-blue-200 bg-blue-50 p-5">
+        <h2 class="mb-2 text-xl font-bold text-slate-900">Picking up where we left off</h2>
+        <p class="leading-relaxed text-slate-700">Last semester we built a four-servo robot arm with a geared two-finger gripper. That is our working comparison machine. This new unit is a <strong>separate Spring 2027 project</strong> and does not replace the existing numbered programming lessons. We start with one inexpensive printed finger before building anything larger.</p>
+      </section>
+
+      <section aria-labelledby="sequence-heading" class="my-8">
+        <h2 id="sequence-heading" class="mb-2 text-2xl font-bold text-slate-900">Our first five lessons</h2>
+        <p class="mb-5 text-slate-700">One practical milestone per meeting, with printing or prep between classes as needed. Each lesson is planned for roughly 60–90 minutes.</p>
+        <div class="grid gap-4">
+          {firstFive.map(item => (
+            <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex sm:items-start sm:gap-5">
+              <div class="mb-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-xl font-bold text-indigo-800 sm:mb-0">{item.week}</div>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-xl font-semibold text-slate-900">Week {item.week}: {item.title}</h3>
+                  <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{item.state}</span>
+                </div>
+                <p class="mt-2 text-slate-700"><strong>Explore:</strong> {item.focus}</p>
+                <p class="mt-1 text-slate-700"><strong>Build milestone:</strong> {item.outcome}</p>
+                {item.link && <a href={item.link} class="mt-3 inline-block font-semibold text-blue-700 underline hover:text-blue-900">Open the lesson</a>}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="parts-heading" class="my-8 grid gap-5 md:grid-cols-2">
+        <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 id="parts-heading" class="mb-3 text-xl font-bold text-slate-900">Start with what we have</h2>
+          <ul class="list-disc space-y-2 pl-5 leading-relaxed text-slate-700">
+            <li>Bambu 3D printer and PLA for the articulated finger pieces</li>
+            <li>Existing Kinetix finger #2 STL files and printed knuckles</li>
+            <li>0.58 mm nylon monofilament fishing line and metal crimp tubes</li>
+            <li>Arduino Uno, breadboard and joystick from our previous lessons</li>
+            <li>A <strong>180° positional</strong> MG90S servo and matching horn</li>
+            <li>Separate regulated 5 V servo power and a shared Arduino ground</li>
+          </ul>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 class="mb-3 text-xl font-bold text-slate-900">Save these for later</h2>
+          <ul class="list-disc space-y-2 pl-5 leading-relaxed text-slate-700">
+            <li>Pressure-sensitive fingertip pads: verify recess depth and lead routing before permanent mounting</li>
+            <li>Our continuous-rotation MG90S servos: suitable for a later feedback-control experiment, not a drop-in positional replacement</li>
+            <li>New forearm supports and a three-finger gripper base</li>
+            <li>Optional worm-gear motors, encoders and higher-level control</li>
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="roadmap-heading" class="my-8 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 id="roadmap-heading" class="mb-2 text-2xl font-bold text-slate-900">Rest of the semester: proposed direction</h2>
+        <p class="mb-4 text-slate-700">These are design goals, not yet published step-by-step lessons. We will refine the sequence as students test the finger.</p>
+        <div class="grid gap-3 sm:grid-cols-2">
+          {nextSteps.map(step => (
+            <div class="rounded-lg bg-slate-50 p-4">
+              <p class="text-sm font-bold uppercase tracking-wide text-indigo-700">Weeks {step.weeks}</p>
+              <h3 class="mt-1 font-semibold text-slate-900">{step.title}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-slate-700">{step.summary}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="my-8 rounded-xl border border-amber-200 bg-amber-50 p-5">
+        <h2 class="mb-2 text-lg font-bold text-amber-950">Workshop safety</h2>
+        <p class="leading-relaxed text-amber-950">Never force a printed hinge or tendon, and keep fingers clear of moving gears. Set servo limits before connecting tendons. Power servos from a suitably rated regulated supply rather than the Uno's 5 V pin. Disconnect power when changing connections.</p>
+      </section>
+
+      <footer class="my-8 rounded-xl bg-slate-900 p-6 text-slate-100">
+        <h2 class="mb-2 text-lg font-bold">Design credit and reference files</h2>
+        <p class="leading-relaxed">Our introductory finger uses parts from <a class="font-semibold text-blue-200 underline" href="https://github.com/reivaxy/kinetix" target="_blank" rel="noopener noreferrer">Kinetix by Reivax</a>, derived from Mat Bowtell’s Kinetic Hand. Follow the original <a class="text-blue-200 underline" href="https://github.com/reivaxy/kinetix/wiki" target="_blank" rel="noopener noreferrer">assembly documentation</a>. Kinetix is licensed under <a class="text-blue-200 underline" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>; retain the attribution and noncommercial/share-alike conditions when reusing its design files.</p>
+      </footer>
+    </div>
+  </main>
+</Layout>
