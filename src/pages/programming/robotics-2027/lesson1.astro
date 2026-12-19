@@ -1,0 +1,151 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+
+const parts = [
+  {name: 'finger 2B.stl', location: '3D/right', use: 'Base section of the index finger'},
+  {name: 'finger 2T.stl', location: '3D/right', use: 'Tip section of the index finger'},
+  {name: 'knuckle_1.stl', location: '3D/common', use: 'Joint connecting the two finger sections'},
+  {name: 'knuckle_1.1.stl', location: '3D/common', use: 'Finger-to-support joint; useful for the next assembly stage'}
+];
+
+const questions = [
+  'How many separate rigid finger sections do you see?',
+  'Which parts rotate relative to one another? Where are the axes?',
+  'What happens when you press the fingertip sideways rather than in its intended bending direction?',
+  'Can two joints move with only one motor? What would mechanically couple them?',
+  'Why might a freely moving finger joint be a better starting point than attaching a servo immediately?'
+];
+---
+
+<Layout title="Spring Robotics Lesson 1 — Build an Articulated Finger | C00lnerd">
+  <main class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 py-10">
+    <div class="mx-auto max-w-4xl px-4 sm:px-6">
+      <nav class="mb-5 text-sm text-slate-600" aria-label="Breadcrumb">
+        <a href="/programming" class="text-blue-700 underline">Programming</a> <span aria-hidden="true"> / </span>
+        <a href="/programming/robotics-2027/" class="text-blue-700 underline">Spring 2027 Robotics</a> <span aria-hidden="true"> / </span> Lesson 1
+      </nav>
+
+      <header class="rounded-2xl bg-gradient-to-r from-indigo-700 to-blue-700 p-7 text-white shadow-lg sm:p-10">
+        <p class="mb-2 text-sm font-bold uppercase tracking-widest text-blue-100">Spring 2027 • Week 1 • 60–90 minutes</p>
+        <h1 class="mb-3 text-3xl font-bold sm:text-4xl">Build an Articulated Robotic Finger</h1>
+        <p class="text-lg leading-relaxed text-blue-50">Explore real mechanical joints, degrees of freedom, and 3D printing—before we add any electronics.</p>
+      </header>
+
+      <section class="my-7 grid gap-4 sm:grid-cols-3" aria-label="Lesson summary">
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><h2 class="text-sm font-bold uppercase tracking-wide text-indigo-700">Build</h2><p class="mt-1 font-semibold text-slate-900">One index finger</p></div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><h2 class="text-sm font-bold uppercase tracking-wide text-indigo-700">Learn</h2><p class="mt-1 font-semibold text-slate-900">Joints and constraints</p></div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><h2 class="text-sm font-bold uppercase tracking-wide text-indigo-700">Prove</h2><p class="mt-1 font-semibold text-slate-900">Smooth, free motion</p></div>
+      </section>
+
+      <section class="my-7 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="mb-3 text-2xl font-bold text-slate-900">Learning objectives</h2>
+        <ul class="list-disc space-y-2 pl-6 leading-relaxed text-slate-700">
+          <li>Identify a rigid segment, hinge, pivot axis, and degree of freedom.</li>
+          <li>Assemble two printed finger segments with a functioning knuckle.</li>
+          <li>Test for smooth motion, binding, unintended motion, and print clearance.</li>
+          <li>Explain how tendons could make the finger curl without a motor at every joint.</li>
+          <li>Record a measured observation and suggest one mechanical improvement.</li>
+        </ul>
+      </section>
+
+      <section class="my-7 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="mb-3 text-2xl font-bold text-slate-900">1. Observe: your hand is a mechanism</h2>
+        <p class="mb-4 leading-relaxed text-slate-700">Make a fist slowly. Watch which finger segments rotate. Then straighten your fingers. A mechanical finger must reproduce some of this movement while keeping each section constrained to its intended motion.</p>
+        <div class="rounded-xl bg-slate-50 p-3">
+          <svg viewBox="0 0 620 186" role="img" aria-labelledby="figureTitle figureDesc" class="mx-auto w-full max-w-2xl">
+            <title id="figureTitle">Concept diagram of a two-section finger with a hinge</title>
+            <desc id="figureDesc">A fixed base connects to a lower finger segment, a hinge joins it to an upper finger segment, and the fingertip is shown at the end.</desc>
+            <rect x="18" y="70" width="115" height="72" rx="14" fill="#dbeafe" stroke="#2563eb" stroke-width="3" />
+            <rect x="120" y="84" width="180" height="42" rx="16" fill="#e2e8f0" stroke="#64748b" stroke-width="3" />
+            <circle cx="296" cy="105" r="21" fill="#c7d2fe" stroke="#4f46e5" stroke-width="3" />
+            <circle cx="296" cy="105" r="6" fill="#4f46e5" />
+            <g transform="rotate(-26 296 105)">
+              <rect x="295" y="84" width="173" height="42" rx="16" fill="#e2e8f0" stroke="#64748b" stroke-width="3" />
+              <circle cx="463" cy="105" r="20" fill="#d1fae5" stroke="#059669" stroke-width="3" />
+            </g>
+            <path d="M296 77 Q351 27 397 47" fill="none" stroke="#ea580c" stroke-width="3" stroke-dasharray="7 5"/>
+            <g font-family="Arial, sans-serif" font-size="15" fill="#0f172a" text-anchor="middle">
+              <text x="75" y="160">Support</text>
+              <text x="205" y="154">Base segment</text>
+              <text x="298" y="158">Hinge</text>
+              <text x="429" y="22">Tip segment</text>
+            </g>
+          </svg>
+          <p class="mt-2 text-center text-xs text-slate-600">Conceptual mechanics diagram—not the exact Kinetix part geometry.</p>
+        </div>
+        <p class="mt-4 leading-relaxed text-slate-700"><strong>Discussion:</strong> Two segments can be connected by a hinge yet move relative to each other. The hinge limits what directions are possible. In future lessons, our fishing-line tendons will provide the forces that cause motion.</p>
+      </section>
+
+      <section class="my-7 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="mb-3 text-2xl font-bold text-slate-900">2. Get the printable parts</h2>
+        <p class="mb-4 leading-relaxed text-slate-700">We are using the existing <a href="https://github.com/reivaxy/kinetix" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-700 underline">Kinetix</a> open-source finger. Select parts for finger #2 (the index finger). You do <strong>not</strong> need to print a complete palm or hand for this first lesson.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[480px] border-collapse text-left text-sm">
+            <thead><tr class="bg-slate-100 text-slate-800"><th class="px-3 py-3">STL file</th><th class="px-3 py-3">Folder</th><th class="px-3 py-3">What it does</th></tr></thead>
+            <tbody>
+              {parts.map(part => (
+                <tr class="border-b border-slate-200">
+                  <td class="px-3 py-3 font-mono text-slate-900">{part.name}</td>
+                  <td class="px-3 py-3 font-mono text-slate-700">{part.location}</td>
+                  <td class="px-3 py-3 text-slate-700">{part.use}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-4 text-sm text-slate-700">Use the original <a href="https://github.com/reivaxy/kinetix/wiki/01.-Printing" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Kinetix printing instructions</a> for print orientation, tolerances, and any loose-clearance knuckle alternatives. If students have already printed the finger parts successfully, reuse those prints.</p>
+      </section>
+
+      <section class="my-7 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="mb-3 text-2xl font-bold text-slate-900">3. Assemble and test the finger</h2>
+        <ol class="list-decimal space-y-3 pl-6 leading-relaxed text-slate-700">
+          <li>Inspect the two printed finger pieces. Remove any loose strings or burrs without cutting into the hinge or cable openings.</li>
+          <li>Identify the mating faces of the base segment (<code class="rounded bg-slate-100 px-1">2B</code>) and tip segment (<code class="rounded bg-slate-100 px-1">2T</code>).</li>
+          <li>Use the appropriate Kinetix knuckle to connect the two sections. Dry-fit the joint and follow the project's assembly instructions; do not force the plastic.</li>
+          <li>Gently bend and straighten the assembled finger. Note any sticking, rubbing, or excess sideways play.</li>
+          <li>If a hinge is too tight, investigate print quality and the original easier-clearance knuckles before reprinting or altering the design.</li>
+          <li>Leave the finger unpowered. Do not attach fishing line or a servo during this first lesson.</li>
+        </ol>
+        <div class="mt-5 rounded-lg border-l-4 border-amber-500 bg-amber-50 p-4 text-amber-950"><strong>Safety:</strong> Printed joints can break if twisted sideways or forced past their intended stop. Keep loose parts away from younger siblings, and use hand tools under supervision.</div>
+      </section>
+
+      <section class="my-7 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="mb-3 text-2xl font-bold text-slate-900">4. Measure and investigate</h2>
+        <p class="mb-3 leading-relaxed text-slate-700">Use a ruler and, if available, a protractor or phone angle-measurement tool. Record what you observe; estimates are acceptable if you explain how you made them.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[430px] border-collapse text-sm">
+            <thead><tr class="bg-indigo-50 text-slate-900"><th class="p-3 text-left">Observation</th><th class="p-3 text-left">Your measurement or notes</th></tr></thead>
+            <tbody>
+              <tr class="border-b"><td class="p-3">Base finger section length</td><td class="p-3">________________________</td></tr>
+              <tr class="border-b"><td class="p-3">Tip finger section length</td><td class="p-3">________________________</td></tr>
+              <tr class="border-b"><td class="p-3">Maximum comfortable joint bend</td><td class="p-3">________________________</td></tr>
+              <tr class="border-b"><td class="p-3">Location of tendon-routing passages</td><td class="p-3">________________________</td></tr>
+              <tr><td class="p-3">One improvement worth investigating</td><td class="p-3">________________________</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="my-7 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="mb-3 text-2xl font-bold text-slate-900">5. Think like an engineer</h2>
+        <ol class="list-decimal space-y-3 pl-6 text-slate-700">
+          {questions.map(question => <li>{question}</li>)}
+        </ol>
+        <p class="mt-4 rounded-lg bg-indigo-50 p-4 font-medium text-indigo-950">Exit ticket: Demonstrate a freely moving finger and explain, in your own words, what the hinge does and what a tendon will do.</p>
+      </section>
+
+      <section class="my-7 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="mb-3 text-2xl font-bold text-slate-900">Instructor notes</h2>
+        <p class="mb-3 leading-relaxed text-slate-700">Suggested pacing: anatomy demo (10 min), printed-part inspection (10 min), assembly (25–35 min), measurement (15 min), discussion and exit ticket (10 min). Prepare one assembled example and spare joints. The 1.1-size knuckle becomes useful when mounting the finger to a support in the following weeks.</p>
+        <p class="leading-relaxed text-slate-700">Next time students will thread two opposing tendons using <strong>0.58 mm nylon monofilament</strong> and metal crimps, then pull them by hand. Save the servo, dual-groove pulley and pressure sensors for later lessons.</p>
+      </section>
+
+      <div class="my-7 flex flex-wrap items-center justify-between gap-3">
+        <a href="/programming/robotics-2027/" class="rounded-lg border border-indigo-300 bg-white px-5 py-3 font-semibold text-indigo-800 hover:bg-indigo-50">← Spring 2027 overview</a>
+        <span class="rounded-lg bg-slate-200 px-5 py-3 font-semibold text-slate-700">Lesson 2: Tendons — coming next</span>
+      </div>
+
+      <footer class="mb-8 text-sm leading-relaxed text-slate-600">Kinetix project by Reivax, based on Mat Bowtell’s Kinetic Hand. Design files are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">CC BY-NC-SA 4.0</a>. This lesson links to the original files and gives the creators attribution.</footer>
+    </div>
+  </main>
+</Layout>
